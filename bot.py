@@ -3,18 +3,24 @@ import sys
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from elevenlabs.client import ElevenLabs
+from elevenlabs import play
 
 load_dotenv()
 
-# Getting API key
-api_key = os.environ.get("GEMINI_API_KEY")
-if not api_key:
-    api_key = input("🔑 Please enter your Gemini API Key: ").strip()
-    if not api_key:
-        print("Error: API Key is required to run the bot.")
-        sys.exit(1)
+# Getting API keys
+gemini_key = os.environ.get("GEMINI_API_KEY")
+if not gemini_key:
+    print("Error: GEMINI_API_KEY missing from .env")
+    sys.exit(1)
+client = genai.Client(api_key=gemini_key)
 
-client = genai.Client(api_key=api_key)
+eleven_key = os.environ.get("ELEVEN_API_KEY")
+voice_id = os.environ.get("ELEVEN_VOICE_ID")
+if not eleven_key or not voice_id:
+    print("Error: ELEVEN_API_KEY or ELEVEN_VOICE_ID missing from .env")
+    sys.exit(1)
+voice_client = ElevenLabs(api_key=eleven_key)
 
 # Defining the persona of the Professor
 persona_instruction = (
@@ -50,11 +56,21 @@ while True:
         if not user_input.strip():
             continue
 
-        # Send message to the chat session
+        # Get response from Gemini
         response = chat.send_message(user_input)
+        bot_response = response.text
 
-        print(f"\nProf. Comic:\n{response.text}\n")
+        print(f"\nProf. Comic:\n{bot_response}\n")
         print("-" * 50)
+
+        # Generate audio using elevenlabs
+        audio = voice_client.generate(
+            text=bot_response,
+            voice=voice_id,
+            model="eleven_multilingual_v2"
+        )
+
+        play(audio)
 
     except Exception as e:
         print(f"\nOops, looks like a Glitch in the matrix: {e}\n")
