@@ -54,7 +54,7 @@ while True:
         # Send message to the chat session
         response = chat.send_message(user_input)
 
-        print(f"\nProf. Comic:\n{response.text}\n")
+        print(f"\nProf. Funman:\n{response.text}\n")
         print("-" * 50)
 
     except Exception as e:
